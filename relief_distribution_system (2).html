@@ -1,0 +1,1761 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ReliefFlow — Emergency Supply Allocation System</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    /* Refined dark operations theme (overrides on body for both preview & standalone offline use) */
+    html, body {
+      color-scheme: dark;
+      background-color: #0b1117;
+      color: #edf2f7;
+    }
+    body {
+      --background: #0b1117;
+      --content: #0e151d;
+      --card: #121a24;
+      --card-border: #233041;
+      --border: #263344;
+      --foreground: #edf2f7;
+      --muted-foreground: #94a3b8;
+      --placeholder: #64748b;
+      --primary: #38bdf8;
+      --primary-foreground: #07131e;
+      --secondary: #1b2533;
+      --secondary-foreground: #cbd5e1;
+      --accent: #1d2938;
+      --link: #38bdf8;
+      --success: #34d399;
+      --warning: #fbbf24;
+      --error: #f87171;
+      --chart-1: #38bdf8;
+      --chart-2: #34d399;
+      --chart-3: #fb7185;
+      --chart-4: #fbbf24;
+      --chart-5: #94a3b8;
+    }
+    /* Ensure native inputs, selects, and options stay dark and crisp */
+    input, select, textarea {
+      color-scheme: dark;
+      background-color: #0f161f;
+      color: #edf2f7;
+      border-color: #263344;
+    }
+    input::placeholder, textarea::placeholder { color: #64748b; }
+    input:focus, select:focus, textarea:focus {
+      outline: 2px solid rgba(56, 189, 248, 0.45);
+      outline-offset: 1px;
+    }
+    select option {
+      background-color: #121a24;
+      color: #edf2f7;
+    }
+    /* Subtle dark scrollbars */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: #0b1117; }
+    ::-webkit-scrollbar-thumb { background: #263344; border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #36485f; }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    input[type="range"] { height: 6px; border-radius: 999px; cursor: pointer; background: #1c2633; }
+    .fade-in { animation: fadeIn 180ms ease-out; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: translateY(0); } }
+    .delta-pill { display: inline-flex; align-items: center; gap: 2px; font-size: 12px; font-weight: 600; padding: 1px 6px; border-radius: 999px; }
+    /* Subtle depth on dark cards so surfaces separate cleanly without glare */
+    main section > div, main > section {
+      box-shadow: 0 1px 0 rgba(255, 255, 255, 0.03) inset;
+    }
+    body {
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    /* Crisp light-mode toggle option if ever switched */
+    body.light-theme {
+      color-scheme: light;
+      --background: #f4f6f9;
+      --content: #ffffff;
+      --card: #ffffff;
+      --card-border: #dce3ec;
+      --border: #d5dde7;
+      --foreground: #0f172a;
+      --muted-foreground: #475569;
+      --placeholder: #94a3b8;
+      --primary: #0284c7;
+      --primary-foreground: #ffffff;
+      --secondary: #e9eff6;
+      --secondary-foreground: #1e293b;
+      --accent: #edf2f7;
+      --link: #0284c7;
+      --success: #059669;
+      --warning: #d97706;
+      --error: #dc2626;
+      --chart-1: #0284c7;
+      --chart-2: #059669;
+      --chart-3: #e11d48;
+      --chart-4: #d97706;
+      --chart-5: #64748b;
+      background-color: #f4f6f9;
+      color: #0f172a;
+    }
+    body.light-theme input, body.light-theme select, body.light-theme textarea {
+      color-scheme: light;
+      background-color: #f8fafc;
+      color: #0f172a;
+      border-color: #cbd5e1;
+    }
+    body.light-theme select option { background-color: #ffffff; color: #0f172a; }
+    body.light-theme input[type="range"] { background: #dce3ec; }
+    body.light-theme main section > div, body.light-theme main > section { box-shadow: none; }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0 min-h-screen">
+  <div id="app" class="max-w-7xl mx-auto px-3 sm:px-6 py-4 sm:py-6 space-y-5 min-w-0">
+
+    <!-- Header -->
+    <header class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 pb-4 border-b border-[var(--border)]">
+      <div class="min-w-0">
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="w-8 h-8 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] flex items-center justify-center shrink-0">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M12 8v8"/><path d="M8 12h8"/></svg>
+          </div>
+          <h1 class="text-xl sm:text-2xl font-bold tracking-tight">ReliefFlow</h1>
+          <span id="plan-version-badge" class="text-xs font-mono font-semibold px-2 py-0.5 rounded-full bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)]">Plan v1</span>
+          <span id="active-strategy-badge" class="text-xs font-medium px-2 py-0.5 rounded-full bg-[var(--accent)] text-[var(--foreground)] border border-[var(--border)]">Priority-Weighted</span>
+        </div>
+        <p class="text-xs sm:text-sm text-[var(--muted-foreground)] mt-1">
+          Emergency relief resource distribution under supply constraints with live severity assessment and dynamic recalculation.
+        </p>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2 shrink-0">
+        <button id="btn-open-add-loc" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 transition cursor-pointer">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg>
+          Report Location
+        </button>
+        <button id="btn-sim-drop" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold bg-[var(--card)] text-[var(--error)] border border-[var(--border)] hover:bg-[var(--accent)] transition cursor-pointer">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 5v14M19 12l-7 7-7-7"/></svg>
+          Supply Loss (-25% Water)
+        </button>
+        <button id="btn-commit-dispatch" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold bg-[var(--card)] text-[var(--foreground)] border border-[var(--border)] hover:bg-[var(--accent)] transition cursor-pointer">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4 20-7z"/></svg>
+          Commit Dispatch
+        </button>
+        <button id="btn-theme-toggle" title="Toggle Dark / Light theme" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium bg-[var(--card)] text-[var(--muted-foreground)] border border-[var(--border)] hover:text-[var(--foreground)] hover:bg-[var(--accent)] transition cursor-pointer">
+          <svg id="theme-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
+          <span id="theme-label">Light</span>
+        </button>
+        <button id="btn-reset" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium bg-[var(--card)] text-[var(--muted-foreground)] border border-[var(--border)] hover:text-[var(--foreground)] hover:bg-[var(--accent)] transition cursor-pointer">
+          Reset
+        </button>
+      </div>
+    </header>
+
+    <!-- Dynamic Recalculation Banner -->
+    <div id="event-banner" class="hidden rounded-xl border border-[var(--border)] bg-[var(--card)] px-4 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 fade-in">
+      <div class="flex items-start sm:items-center gap-2.5 min-w-0">
+        <span id="event-banner-dot" class="w-2.5 h-2.5 rounded-full bg-[var(--primary)] mt-1 sm:mt-0 shrink-0"></span>
+        <div class="min-w-0 text-xs sm:text-sm">
+          <span class="font-semibold" id="event-banner-title">Recalculated</span>
+          <span class="text-[var(--muted-foreground)]" id="event-banner-text"></span>
+        </div>
+      </div>
+      <div class="flex items-center gap-2 shrink-0 text-xs">
+        <span id="event-banner-shift" class="font-mono font-semibold px-2 py-0.5 rounded bg-[var(--secondary)] text-[var(--secondary-foreground)]"></span>
+        <button id="btn-dismiss-banner" class="text-[var(--muted-foreground)] hover:text-[var(--foreground)] px-1.5 py-0.5 cursor-pointer">Dismiss</button>
+      </div>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <nav class="flex items-center gap-1 border-b border-[var(--border)] overflow-x-auto no-scrollbar" role="tablist">
+      <button data-tab="overview" class="tab-btn whitespace-nowrap px-3.5 py-2.5 text-xs sm:text-sm font-semibold border-b-2 transition cursor-pointer">Overview &amp; Allocations</button>
+      <button data-tab="locations" class="tab-btn whitespace-nowrap px-3.5 py-2.5 text-xs sm:text-sm font-semibold border-b-2 transition cursor-pointer">Locations &amp; Severity</button>
+      <button data-tab="inventory" class="tab-btn whitespace-nowrap px-3.5 py-2.5 text-xs sm:text-sm font-semibold border-b-2 transition cursor-pointer">Inventory &amp; Scenarios</button>
+      <button data-tab="strategy" class="tab-btn whitespace-nowrap px-3.5 py-2.5 text-xs sm:text-sm font-semibold border-b-2 transition cursor-pointer">Strategy &amp; Weights</button>
+      <button data-tab="log" class="tab-btn whitespace-nowrap px-3.5 py-2.5 text-xs sm:text-sm font-semibold border-b-2 transition cursor-pointer">Audit Log &amp; Export</button>
+    </nav>
+
+    <!-- Tab Content Container -->
+    <main id="tab-content" class="space-y-5 min-w-0"></main>
+  </div>
+
+  <!-- Add / Edit Location Modal -->
+  <div id="loc-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4" style="background: rgba(0,0,0,0.48); backdrop-filter: blur(2px);">
+    <div class="w-full max-w-xl max-h-[90vh] overflow-y-auto rounded-2xl bg-[var(--card)] border border-[var(--border)] shadow-xl p-5 space-y-4">
+      <div class="flex items-center justify-between border-b border-[var(--border)] pb-3">
+        <div>
+          <h2 id="loc-modal-title" class="text-base font-bold">Report New Affected Location</h2>
+          <p class="text-xs text-[var(--muted-foreground)]">Adding or updating a location immediately recalculates distribution across all sites.</p>
+        </div>
+        <button id="btn-close-modal" class="text-[var(--muted-foreground)] hover:text-[var(--foreground)] p-1 cursor-pointer">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <form id="loc-form" class="space-y-4 text-xs sm:text-sm">
+        <input type="hidden" id="f-id" />
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <label class="space-y-1">
+            <span class="font-medium text-xs text-[var(--muted-foreground)]">Location Name *</span>
+            <input id="f-name" type="text" required placeholder="e.g., Bramha Gorge Village" class="w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)] text-xs sm:text-sm" />
+          </label>
+          <label class="space-y-1">
+            <span class="font-medium text-xs text-[var(--muted-foreground)]">Region / Sector *</span>
+            <input id="f-region" type="text" required placeholder="e.g., Far North" class="w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)] text-xs sm:text-sm" />
+          </label>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <label class="space-y-1">
+            <span class="font-medium text-xs text-[var(--muted-foreground)]">Affected Population *</span>
+            <input id="f-pop" type="number" min="0" step="10" required value="1450" class="w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)] tabular-nums text-xs sm:text-sm" />
+          </label>
+          <label class="space-y-1">
+            <div class="flex justify-between text-xs">
+              <span class="font-medium text-[var(--muted-foreground)]">Vulnerable Share</span>
+              <span id="f-vuln-val" class="font-mono font-semibold">45%</span>
+            </div>
+            <input id="f-vuln" type="range" min="0" max="100" value="45" class="w-full accent-[var(--primary)] mt-2" />
+          </label>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 p-3 rounded-xl bg-[var(--background)] border border-[var(--border)]">
+          <label class="space-y-1">
+            <div class="flex justify-between text-xs">
+              <span class="text-[var(--muted-foreground)]">Damage</span>
+              <span id="f-dmg-val" class="font-mono font-semibold">4.5</span>
+            </div>
+            <input id="f-dmg" type="range" min="1" max="5" step="0.1" value="4.5" class="w-full accent-[var(--primary)]" />
+          </label>
+          <label class="space-y-1">
+            <div class="flex justify-between text-xs">
+              <span class="text-[var(--muted-foreground)]">Medical Urgency</span>
+              <span id="f-med-val" class="font-mono font-semibold">4.8</span>
+            </div>
+            <input id="f-med" type="range" min="1" max="5" step="0.1" value="4.8" class="w-full accent-[var(--primary)]" />
+          </label>
+          <label class="space-y-1">
+            <div class="flex justify-between text-xs">
+              <span class="text-[var(--muted-foreground)]">Isolation</span>
+              <span id="f-iso-val" class="font-mono font-semibold">4.6</span>
+            </div>
+            <input id="f-iso" type="range" min="1" max="5" step="0.1" value="4.6" class="w-full accent-[var(--primary)]" />
+          </label>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl border border-[var(--border)] bg-[var(--background)]">
+          <label class="inline-flex items-center gap-2 text-xs font-medium cursor-pointer">
+            <input id="f-auto-req" type="checkbox" checked class="accent-[var(--primary)]" />
+            Auto-estimate requirements (Sphere standards)
+          </label>
+          <span id="f-est-preview" class="text-xs font-mono text-[var(--muted-foreground)]"></span>
+        </div>
+
+        <div id="f-manual-req-box" class="hidden grid grid-cols-3 gap-2">
+          <label class="space-y-1">
+            <span class="text-xs text-[var(--muted-foreground)]">Water (L)</span>
+            <input id="f-req-water" type="number" min="0" class="w-full px-2.5 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)] tabular-nums text-xs" />
+          </label>
+          <label class="space-y-1">
+            <span class="text-xs text-[var(--muted-foreground)]">Food (Rations)</span>
+            <input id="f-req-food" type="number" min="0" class="w-full px-2.5 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)] tabular-nums text-xs" />
+          </label>
+          <label class="space-y-1">
+            <span class="text-xs text-[var(--muted-foreground)]">Medical (Kits)</span>
+            <input id="f-req-medical" type="number" min="0" class="w-full px-2.5 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)] tabular-nums text-xs" />
+          </label>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <label class="space-y-1">
+            <span class="text-xs text-[var(--muted-foreground)]">Manual Severity Override (optional 1–5)</span>
+            <input id="f-override" type="number" min="1" max="5" step="0.1" placeholder="Auto-computed" class="w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)] tabular-nums text-xs" />
+          </label>
+          <label class="space-y-1">
+            <span class="text-xs text-[var(--muted-foreground)]">Field Notes</span>
+            <input id="f-notes" type="text" placeholder="Access conditions, clinic status..." class="w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)] text-xs" />
+          </label>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-2 border-t border-[var(--border)]">
+          <button type="button" id="btn-cancel-modal" class="px-3.5 py-2 rounded-lg text-xs font-medium border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--accent)] cursor-pointer">Cancel</button>
+          <button type="submit" id="btn-save-loc" class="px-4 py-2 rounded-lg text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 cursor-pointer">Save &amp; Recalculate</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // RELIEF ALLOCATION ENGINE (mirrors relief_system/allocator.py exactly)
+    // =========================================================================
+    const RESOURCE_CONFIGS = {
+      water: { id: "water", name: "Drinking Water", short: "Water", unit: "L", unitFull: "liters", lowStock: 50000, sphereDaily: 15.0, chartColor: "var(--chart-1)" },
+      food: { id: "food", name: "Food Rations", short: "Food", unit: "rtn", unitFull: "rations", lowStock: 8000, sphereDaily: 2.0, chartColor: "var(--chart-2)" },
+      medical: { id: "medical", name: "Medical Kits", short: "Medical", unit: "kits", unitFull: "kits", lowStock: 250, sphereDaily: 0.05, chartColor: "var(--chart-3)" }
+    };
+    const RESOURCE_IDS = ["water", "food", "medical"];
+
+    const STRATEGY_LABELS = {
+      priority_weighted: "Priority-Weighted",
+      strict_triage: "Strict Triage",
+      minimum_floor: "Minimum-Floor"
+    };
+
+    const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+    const fmt = (n) => Math.round(Number(n) || 0).toLocaleString();
+    const escapeHtml = (s) => String(s || "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+
+    function estimateRequirements(pop, vulnRatio, medUrg, days = 3) {
+      const p = Math.max(0, Math.round(pop));
+      const d = Math.max(1, Math.round(days));
+      const v = clamp(vulnRatio, 0, 1);
+      const m = clamp(medUrg, 1, 5);
+      return {
+        water: Math.round(p * 15.0 * (m >= 4.0 ? 1.15 : 1.0) * d),
+        food: Math.round(p * 2.0 * (1.0 + 0.1 * v) * d),
+        medical: Math.max(0, Math.round(p * (0.015 + 0.012 * m + 0.02 * v) * d))
+      };
+    }
+
+    function normalizeWeights(w) {
+      const sum = w.severity + w.medical_urgency + w.vulnerability + w.isolation + w.scale;
+      if (sum <= 0) return { severity: 0.35, medical_urgency: 0.25, vulnerability: 0.20, isolation: 0.15, scale: 0.05 };
+      return {
+        severity: w.severity / sum,
+        medical_urgency: w.medical_urgency / sum,
+        vulnerability: w.vulnerability / sum,
+        isolation: w.isolation / sum,
+        scale: w.scale / sum
+      };
+    }
+
+    function assessLocation(loc, weights) {
+      const w = normalizeWeights(weights);
+      const dmg = clamp(loc.damage_level, 1, 5);
+      const med = clamp(loc.medical_urgency, 1, 5);
+      const iso = clamp(loc.isolation_level, 1, 5);
+      const vuln = clamp(loc.vulnerable_ratio, 0, 1);
+      const pop = Math.max(1, loc.population);
+
+      let severity_score;
+      if (loc.manual_severity_override !== null && loc.manual_severity_override !== undefined && loc.manual_severity_override !== "") {
+        severity_score = Math.round(clamp(Number(loc.manual_severity_override), 1, 5) * 100) / 100;
+      } else {
+        const raw = 0.35 * med + 0.30 * dmg + 0.20 * iso + 0.15 * (1 + 4 * vuln);
+        severity_score = Math.round(clamp(raw, 1, 5) * 100) / 100;
+      }
+
+      const severity_tier = severity_score >= 4.2 ? "CRITICAL"
+        : severity_score >= 3.4 ? "SEVERE"
+        : severity_score >= 2.6 ? "HIGH"
+        : severity_score >= 1.8 ? "MODERATE" : "LOW";
+
+      const cSev = 100 * w.severity * (severity_score / 5);
+      const cMed = 100 * w.medical_urgency * (med / 5);
+      const cVuln = 100 * w.vulnerability * vuln;
+      const cIso = 100 * w.isolation * (iso / 5);
+      const cScale = 100 * w.scale * Math.min(1, Math.log10(pop) / 5);
+
+      const priority_score = Math.round(clamp(cSev + cMed + cVuln + cIso + cScale, 0, 100) * 10) / 10;
+      const priority_tier = priority_score >= 78 ? "P1"
+        : priority_score >= 62 ? "P2"
+        : priority_score >= 46 ? "P3" : "P4";
+
+      return {
+        location_id: loc.id,
+        severity_score,
+        severity_tier,
+        priority_score,
+        priority_tier,
+        breakdown: {
+          severity: Math.round(cSev * 10) / 10,
+          medical_urgency: Math.round(cMed * 10) / 10,
+          vulnerability: Math.round(cVuln * 10) / 10,
+          isolation: Math.round(cIso * 10) / 10,
+          scale: Math.round(cScale * 10) / 10
+        }
+      };
+    }
+
+    function distributeWeightedWaterfill(pool, demands, weights) {
+      let remaining = Math.max(0, Math.floor(pool));
+      const alloc = {};
+      const caps = {};
+      let totalDemand = 0;
+      for (const id of Object.keys(demands)) {
+        alloc[id] = 0;
+        caps[id] = Math.max(0, Math.floor(demands[id]));
+        totalDemand += caps[id];
+      }
+      if (remaining === 0 || totalDemand === 0) return alloc;
+      if (remaining >= totalDemand) return { ...caps };
+
+      const safeW = {};
+      for (const id of Object.keys(caps)) {
+        safeW[id] = Math.max(1e-6, Number(weights[id] ?? 1));
+      }
+
+      let active = Object.keys(caps).filter(id => caps[id] > 0);
+      while (active.length > 0 && remaining > 0) {
+        const totalW = active.reduce((s, id) => s + safeW[id], 0);
+        if (totalW <= 0) break;
+        const shares = {};
+        const cappedNow = [];
+        for (const id of active) {
+          shares[id] = remaining * (safeW[id] / totalW);
+          if (shares[id] >= caps[id] - alloc[id]) cappedNow.push(id);
+        }
+        if (cappedNow.length > 0) {
+          for (const id of cappedNow) {
+            const add = caps[id] - alloc[id];
+            alloc[id] += add;
+            remaining -= add;
+          }
+          active = active.filter(id => !cappedNow.includes(id));
+          continue;
+        }
+        let used = 0;
+        const remainders = [];
+        for (const id of active) {
+          const fl = Math.floor(shares[id]);
+          alloc[id] += fl;
+          used += fl;
+          remainders.push({ rem: shares[id] - fl, w: safeW[id], id });
+        }
+        let leftover = remaining - used;
+        remainders.sort((a, b) => (b.rem - a.rem) || (b.w - a.w) || a.id.localeCompare(b.id));
+        for (const item of remainders) {
+          if (leftover <= 0) break;
+          if (alloc[item.id] < caps[item.id]) {
+            alloc[item.id] += 1;
+            leftover -= 1;
+          }
+        }
+        remaining = leftover;
+        break;
+      }
+      return alloc;
+    }
+
+    function allocateSingleResource(rid, available, demands, assessments, locMap, strategy, floorRatio, alpha) {
+      const pool = Math.max(0, Math.floor(available));
+      const caps = {};
+      let totalDemand = 0;
+      for (const id of Object.keys(demands)) {
+        caps[id] = Math.max(0, Math.floor(demands[id]));
+        totalDemand += caps[id];
+      }
+      if (pool === 0 || totalDemand === 0) {
+        const z = {};
+        for (const id of Object.keys(caps)) z[id] = 0;
+        return z;
+      }
+      if (pool >= totalDemand) return { ...caps };
+
+      const effPrio = (id) => {
+        const base = assessments[id].priority_score;
+        if (rid === "medical") return base * (0.85 + 0.06 * clamp(locMap[id].medical_urgency, 1, 5));
+        return base;
+      };
+
+      if (strategy === "strict_triage") {
+        const alloc = {};
+        for (const id of Object.keys(caps)) alloc[id] = 0;
+        const order = Object.keys(caps).sort((a, b) =>
+          (effPrio(b) - effPrio(a)) ||
+          (assessments[b].severity_score - assessments[a].severity_score) ||
+          (locMap[b].population - locMap[a].population) ||
+          a.localeCompare(b)
+        );
+        let rem = pool;
+        for (const id of order) {
+          if (rem <= 0) break;
+          const give = Math.min(rem, caps[id]);
+          alloc[id] = give;
+          rem -= give;
+        }
+        return alloc;
+      }
+
+      if (strategy === "minimum_floor") {
+        const fr = clamp(floorRatio, 0, 0.8);
+        const floorDemands = {};
+        const floorWeights = {};
+        for (const id of Object.keys(caps)) {
+          floorDemands[id] = Math.min(caps[id], Math.round(caps[id] * fr));
+          floorWeights[id] = floorDemands[id] * Math.max(0.1, effPrio(id) / 100);
+        }
+        const phase1 = distributeWeightedWaterfill(pool, floorDemands, floorWeights);
+        const used1 = Object.values(phase1).reduce((a, b) => a + b, 0);
+        const remPool = pool - used1;
+        const remDemands = {};
+        const remWeights = {};
+        for (const id of Object.keys(caps)) {
+          remDemands[id] = caps[id] - phase1[id];
+          remWeights[id] = remDemands[id] * Math.pow(Math.max(1, effPrio(id)) / 100, alpha);
+        }
+        const phase2 = distributeWeightedWaterfill(remPool, remDemands, remWeights);
+        const out = {};
+        for (const id of Object.keys(caps)) out[id] = phase1[id] + phase2[id];
+        return out;
+      }
+
+      const weights = {};
+      for (const id of Object.keys(caps)) {
+        weights[id] = caps[id] * Math.pow(Math.max(1, effPrio(id)) / 100, alpha);
+      }
+      return distributeWeightedWaterfill(pool, caps, weights);
+    }
+
+    function computePlan(state, triggerType, triggerSummary, recordEvent = true) {
+      const prevPlan = state.currentPlan;
+      const locMap = {};
+      const assessments = {};
+      const demandsByLoc = {};
+
+      for (const loc of state.locations) {
+        if (loc.auto_estimate_requirements) {
+          loc.requirements = estimateRequirements(loc.population, loc.vulnerable_ratio, loc.medical_urgency, state.planningDays);
+        }
+        locMap[loc.id] = loc;
+        assessments[loc.id] = assessLocation(loc, state.weights);
+        demandsByLoc[loc.id] = {};
+        for (const rid of RESOURCE_IDS) {
+          demandsByLoc[loc.id][rid] = Math.max(0, Math.round((loc.requirements[rid] || 0) - (loc.received[rid] || 0)));
+        }
+      }
+
+      const allocByRes = {};
+      for (const rid of RESOURCE_IDS) {
+        const resDemands = {};
+        for (const loc of state.locations) resDemands[loc.id] = demandsByLoc[loc.id][rid];
+        allocByRes[rid] = allocateSingleResource(
+          rid, state.inventory[rid].available, resDemands, assessments, locMap,
+          state.strategy, state.floorRatio, state.priorityAlpha
+        );
+      }
+
+      const prevMap = {};
+      if (prevPlan) {
+        for (const la of prevPlan.locationAllocations) prevMap[la.location_id] = la.allocated;
+      }
+
+      const locationAllocations = [];
+      const changedLocations = {};
+      let criticalCount = 0;
+
+      for (const loc of state.locations) {
+        const demand = demandsByLoc[loc.id];
+        const allocated = {};
+        const shortfall = {};
+        const coverage = {};
+        const delta = {};
+        const activeRes = [];
+        for (const rid of RESOURCE_IDS) {
+          allocated[rid] = allocByRes[rid][loc.id] || 0;
+          shortfall[rid] = Math.max(0, demand[rid] - allocated[rid]);
+          coverage[rid] = demand[rid] === 0 ? 100 : Math.round((1000 * allocated[rid]) / demand[rid]) / 10;
+          if (demand[rid] > 0) activeRes.push(rid);
+          const prevVal = prevMap[loc.id]?.[rid] || 0;
+          delta[rid] = allocated[rid] - prevVal;
+        }
+        if (prevPlan && RESOURCE_IDS.some(rid => delta[rid] !== 0)) {
+          changedLocations[loc.id] = { name: loc.name, delta };
+        }
+        const overallCoverage = activeRes.length > 0
+          ? Math.round((activeRes.reduce((s, rid) => s + coverage[rid], 0) / activeRes.length) * 10) / 10
+          : 100;
+        if (assessments[loc.id].severity_tier === "CRITICAL") criticalCount++;
+
+        locationAllocations.push({
+          location_id: loc.id,
+          location_name: loc.name,
+          region: loc.region,
+          population: loc.population,
+          assessment: assessments[loc.id],
+          demand,
+          allocated,
+          shortfall,
+          coverage,
+          overallCoverage,
+          delta
+        });
+      }
+
+      locationAllocations.sort((a, b) =>
+        (b.assessment.priority_score - a.assessment.priority_score) ||
+        (b.assessment.severity_score - a.assessment.severity_score) ||
+        (b.population - a.population) ||
+        a.location_id.localeCompare(b.location_id)
+      );
+
+      const resourceSummaries = {};
+      const fulfillPcts = [];
+      for (const rid of RESOURCE_IDS) {
+        const cfg = RESOURCE_CONFIGS[rid];
+        const avail = state.inventory[rid].available;
+        const totDemand = locationAllocations.reduce((s, la) => s + la.demand[rid], 0);
+        const totAlloc = locationAllocations.reduce((s, la) => s + la.allocated[rid], 0);
+        const totShort = Math.max(0, totDemand - totAlloc);
+        const remStock = Math.max(0, avail - totAlloc);
+        const fulfill = totDemand === 0 ? 100 : Math.round((1000 * totAlloc) / totDemand) / 10;
+        fulfillPcts.push(fulfill);
+        const target = locationAllocations.find(la => la.shortfall[rid] > 0) || null;
+        resourceSummaries[rid] = {
+          resource_id: rid,
+          name: cfg.name,
+          short: cfg.short,
+          unit: cfg.unit,
+          unitFull: cfg.unitFull,
+          available: avail,
+          totalDemand: totDemand,
+          totalAllocated: totAlloc,
+          remainingStock: remStock,
+          totalShortfall: totShort,
+          fulfillmentPct: fulfill,
+          lowStock: avail <= cfg.lowStock,
+          marginalTarget: target ? target.location_name : null
+        };
+      }
+
+      const overallFulfillmentPct = fulfillPcts.length > 0
+        ? Math.round((fulfillPcts.reduce((a, b) => a + b, 0) / fulfillPcts.length) * 10) / 10
+        : 100;
+
+      const version = recordEvent ? state.planVersion + 1 : state.planVersion;
+      const plan = {
+        version,
+        timestamp: new Date().toISOString(),
+        strategy: state.strategy,
+        triggerType,
+        triggerSummary,
+        locationAllocations,
+        resourceSummaries,
+        overallFulfillmentPct,
+        totalAffectedPopulation: locationAllocations.reduce((s, la) => s + la.population, 0),
+        criticalCount
+      };
+
+      if (recordEvent) {
+        state.previousPlan = prevPlan;
+        state.currentPlan = plan;
+        state.planVersion = version;
+        state.eventLog.unshift({
+          id: state.eventLog.length + 1,
+          timestamp: plan.timestamp,
+          eventType: triggerType,
+          summary: triggerSummary,
+          planVersion: version,
+          prevFulfillment: prevPlan ? prevPlan.overallFulfillmentPct : null,
+          newFulfillment: overallFulfillmentPct,
+          changedCount: Object.keys(changedLocations).length,
+          changedLocations
+        });
+        if (prevPlan) {
+          state.lastBanner = {
+            title: triggerType.replace(/_/g, " "),
+            text: ` — ${triggerSummary}`,
+            prev: prevPlan.overallFulfillmentPct,
+            next: overallFulfillmentPct,
+            changedCount: Object.keys(changedLocations).length,
+            isNegative: triggerType === "SUPPLY_DECREASED" || overallFulfillmentPct < prevPlan.overallFulfillmentPct
+          };
+        }
+      }
+      return plan;
+    }
+
+    // =========================================================================
+    // INITIAL STATE & SCENARIO FACTORY
+    // =========================================================================
+    function createInitialState() {
+      const s = {
+        strategy: "priority_weighted",
+        floorRatio: 0.25,
+        priorityAlpha: 2.0,
+        planningDays: 3,
+        weights: { severity: 0.35, medical_urgency: 0.25, vulnerability: 0.20, isolation: 0.15, scale: 0.05 },
+        inventory: {
+          water: { available: 180000, initial: 180000, dispatched: 0, lost: 0 },
+          food: { available: 24000, initial: 24000, dispatched: 0, lost: 0 },
+          medical: { available: 920, initial: 920, dispatched: 0, lost: 0 }
+        },
+        locations: [
+          {
+            id: "LOC-01", name: "Kosi River Basin Camp", region: "North District",
+            population: 2800, vulnerable_ratio: 0.42, damage_level: 4.8, medical_urgency: 4.7, isolation_level: 4.3,
+            auto_estimate_requirements: true, requirements: {}, received: { water: 0, food: 0, medical: 0 },
+            manual_severity_override: null, notes: "Bridge washed out; acute waterborne illness reported."
+          },
+          {
+            id: "LOC-02", name: "Delta Harbor Ward 4", region: "Coastal East",
+            population: 1950, vulnerable_ratio: 0.38, damage_level: 4.4, medical_urgency: 4.1, isolation_level: 3.2,
+            auto_estimate_requirements: true, requirements: {}, received: { water: 0, food: 0, medical: 0 },
+            manual_severity_override: null, notes: "Storm surge inundated clinics and water mains."
+          },
+          {
+            id: "LOC-03", name: "Highland Ridge Shelter", region: "West Hills",
+            population: 1200, vulnerable_ratio: 0.31, damage_level: 3.5, medical_urgency: 2.8, isolation_level: 4.6,
+            auto_estimate_requirements: true, requirements: {}, received: { water: 0, food: 0, medical: 0 },
+            manual_severity_override: null, notes: "Landslide cut primary highway; reachable by air/4x4."
+          },
+          {
+            id: "LOC-04", name: "Central Station Hub", region: "Metro Core",
+            population: 3400, vulnerable_ratio: 0.27, damage_level: 3.1, medical_urgency: 3.3, isolation_level: 1.6,
+            auto_estimate_requirements: true, requirements: {}, received: { water: 0, food: 0, medical: 0 },
+            manual_severity_override: null, notes: "High-density transit shelter with partial grid power."
+          },
+          {
+            id: "LOC-05", name: "Greenfield School Camp", region: "South Valley",
+            population: 1600, vulnerable_ratio: 0.35, damage_level: 2.4, medical_urgency: 2.1, isolation_level: 2.2,
+            auto_estimate_requirements: true, requirements: {}, received: { water: 0, food: 0, medical: 0 },
+            manual_severity_override: null, notes: "Stable temporary shelter; low medical trauma."
+          }
+        ],
+        nextLocSeq: 6,
+        planVersion: 0,
+        currentPlan: null,
+        previousPlan: null,
+        eventLog: [],
+        lastBanner: null,
+        // UI state
+        activeTab: "overview",
+        chartResource: "water",
+        tierFilter: "ALL",
+        searchQuery: "",
+        showDeltas: true,
+        expandedLocId: null
+      };
+      computePlan(s, "SCENARIO_LOADED", "Loaded Monsoon Flooding baseline scenario (5 affected locations)", true);
+      return s;
+    }
+
+    let state = createInitialState();
+
+    // =========================================================================
+    // BADGE & STYLE HELPERS (strictly theme-token compliant)
+    // =========================================================================
+    function tierBadgeStyle(tier) {
+      if (tier === "P1" || tier === "CRITICAL") return "color: var(--error); background: color-mix(in srgb, var(--error) 14%, transparent); border: 1px solid color-mix(in srgb, var(--error) 35%, transparent);";
+      if (tier === "P2" || tier === "SEVERE") return "color: var(--warning); background: color-mix(in srgb, var(--warning) 14%, transparent); border: 1px solid color-mix(in srgb, var(--warning) 35%, transparent);";
+      if (tier === "P3" || tier === "HIGH") return "color: var(--primary); background: color-mix(in srgb, var(--primary) 12%, transparent); border: 1px solid color-mix(in srgb, var(--primary) 30%, transparent);";
+      return "color: var(--muted-foreground); background: var(--secondary); border: 1px solid var(--border);";
+    }
+
+    function deltaBadge(val, unit = "") {
+      if (!state.showDeltas || !state.previousPlan || val === 0) return "";
+      const pos = val > 0;
+      const color = pos ? "var(--success)" : "var(--error)";
+      const sign = pos ? "+" : "";
+      return `<span class="delta-pill tabular-nums" style="color:${color}; background: color-mix(in srgb, ${color} 13%, transparent);">${sign}${fmt(val)}${unit ? " " + unit : ""}</span>`;
+    }
+
+    function progressBarHtml(pct, colorVar = "var(--primary)") {
+      const w = clamp(pct, 0, 100);
+      return `<div class="w-full h-2 rounded-full bg-[var(--secondary)] overflow-hidden">
+        <div class="h-full rounded-full transition-all duration-300" style="width:${w}%; background:${colorVar};"></div>
+      </div>`;
+    }
+
+    function coverageColor(pct) {
+      if (pct >= 75) return "var(--success)";
+      if (pct >= 40) return "var(--warning)";
+      return "var(--error)";
+    }
+
+    // =========================================================================
+    // SVG ALLOCATION VS DEMAND CHART
+    // =========================================================================
+    function renderAllocationChart(plan) {
+      const rid = state.chartResource;
+      const cfg = RESOURCE_CONFIGS[rid];
+      const rows = plan.locationAllocations;
+      const maxDemand = Math.max(1, ...rows.map(r => r.demand[rid]));
+      const rowH = 38;
+      const topPad = 26;
+      const leftPad = 175;
+      const rightPad = 95;
+      const width = 760;
+      const plotW = width - leftPad - rightPad;
+      const height = topPad + rows.length * rowH + 18;
+
+      const bars = rows.map((r, i) => {
+        const y = topPad + i * rowH;
+        const dW = (r.demand[rid] / maxDemand) * plotW;
+        const aW = (r.allocated[rid] / maxDemand) * plotW;
+        const label = r.location_name.length > 22 ? r.location_name.slice(0, 21) + "…" : r.location_name;
+        const pct = r.coverage[rid].toFixed(0) + "%";
+        return `
+          <g transform="translate(0, ${y})">
+            <text x="${leftPad - 10}" y="16" text-anchor="end" font-size="12" fill="var(--foreground)" font-weight="500">${escapeHtml(label)}</text>
+            <rect x="${leftPad}" y="4" width="${Math.max(2, dW)}" height="18" rx="4" fill="var(--secondary)" stroke="var(--border)" stroke-width="1"/>
+            <rect x="${leftPad}" y="4" width="${aW > 0 ? Math.max(2, aW) : 0}" height="18" rx="4" fill="${cfg.chartColor}"/>
+            <text x="${leftPad + Math.max(dW, aW) + 8}" y="17" font-size="12" fill="var(--muted-foreground)" class="tabular-nums">${fmt(r.allocated[rid])} (${pct})</text>
+          </g>`;
+      }).join("");
+
+      return `
+        <div class="w-full overflow-x-auto">
+          <svg viewBox="0 0 ${width} ${height}" class="w-full min-w-[560px] h-auto" role="img" aria-label="${escapeHtml(cfg.name)} allocated versus demand">
+            <g transform="translate(${leftPad}, 12)">
+              <rect x="0" y="-9" width="12" height="10" rx="2" fill="${cfg.chartColor}"/>
+              <text x="17" y="0" font-size="12" fill="var(--muted-foreground)">Allocated (${cfg.unit})</text>
+              <rect x="135" y="-9" width="12" height="10" rx="2" fill="var(--secondary)" stroke="var(--border)"/>
+              <text x="152" y="0" font-size="12" fill="var(--muted-foreground)">Remaining Demand (Shortfall gap)</text>
+            </g>
+            ${bars}
+          </svg>
+        </div>`;
+    }
+
+    // =========================================================================
+    // TAB RENDERERS
+    // =========================================================================
+    function renderOverviewTab(plan) {
+      const kpis = `
+        <section class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          <div class="rounded-xl bg-[var(--card)] border border-[var(--border)] p-4">
+            <div class="text-xs text-[var(--muted-foreground)] font-medium">Overall Fulfillment</div>
+            <div class="text-2xl font-bold tabular-nums mt-1" style="color:${coverageColor(plan.overallFulfillmentPct)}">${plan.overallFulfillmentPct.toFixed(1)}%</div>
+            <div class="text-xs text-[var(--muted-foreground)] mt-1">${state.planningDays}-day planning horizon</div>
+          </div>
+          <div class="rounded-xl bg-[var(--card)] border border-[var(--border)] p-4">
+            <div class="text-xs text-[var(--muted-foreground)] font-medium">Affected Population</div>
+            <div class="text-2xl font-bold tabular-nums mt-1">${fmt(plan.totalAffectedPopulation)}</div>
+            <div class="text-xs text-[var(--muted-foreground)] mt-1">${plan.locationAllocations.length} active locations</div>
+          </div>
+          <div class="rounded-xl bg-[var(--card)] border border-[var(--border)] p-4">
+            <div class="text-xs text-[var(--muted-foreground)] font-medium">Critical Sites (≥ 4.2)</div>
+            <div class="text-2xl font-bold tabular-nums mt-1" style="color:${plan.criticalCount > 0 ? "var(--error)" : "var(--success)"}">${plan.criticalCount}</div>
+            <div class="text-xs text-[var(--muted-foreground)] mt-1">Prioritized first under scarcity</div>
+          </div>
+          <div class="rounded-xl bg-[var(--card)] border border-[var(--border)] p-4">
+            <div class="text-xs text-[var(--muted-foreground)] font-medium">Recalculation Events</div>
+            <div class="text-2xl font-bold tabular-nums mt-1">${state.eventLog.length}</div>
+            <div class="text-xs text-[var(--muted-foreground)] mt-1">Latest: Plan v${plan.version}</div>
+          </div>
+        </section>`;
+
+      const resCards = `
+        <section class="grid grid-cols-1 md:grid-cols-3 gap-3">
+          ${RESOURCE_IDS.map(rid => {
+            const rs = plan.resourceSummaries[rid];
+            const cfg = RESOURCE_CONFIGS[rid];
+            return `
+              <div class="rounded-xl bg-[var(--card)] border border-[var(--border)] p-4 space-y-2.5">
+                <div class="flex items-start justify-between gap-2">
+                  <div>
+                    <div class="flex items-center gap-2">
+                      <span class="w-2.5 h-2.5 rounded-full" style="background:${cfg.chartColor}"></span>
+                      <h3 class="text-sm font-bold">${rs.name}</h3>
+                    </div>
+                    <p class="text-xs text-[var(--muted-foreground)] tabular-nums mt-0.5">
+                      Avail: <strong class="text-[var(--foreground)]">${fmt(rs.available)}</strong> / Demand: ${fmt(rs.totalDemand)} ${rs.unit}
+                    </p>
+                  </div>
+                  ${rs.lowStock ? `<span class="text-xs font-semibold px-2 py-0.5 rounded-full" style="${tierBadgeStyle("CRITICAL")}">Low</span>` : `<span class="text-xs font-mono font-semibold text-[var(--muted-foreground)]">${rs.fulfillmentPct.toFixed(1)}%</span>`}
+                </div>
+                ${progressBarHtml(rs.fulfillmentPct, cfg.chartColor)}
+                <div class="flex items-center justify-between text-xs text-[var(--muted-foreground)]">
+                  <span class="tabular-nums">Shortfall: <strong style="color:${rs.totalShortfall > 0 ? "var(--error)" : "var(--success)"}">${fmt(rs.totalShortfall)} ${rs.unit}</strong></span>
+                  <div class="flex items-center gap-1">
+                    <button data-quick-adj="${rid}" data-pct="-20" class="px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--accent)] text-[var(--error)] font-semibold cursor-pointer">-20%</button>
+                    <button data-quick-adj="${rid}" data-pct="25" class="px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--accent)] text-[var(--success)] font-semibold cursor-pointer">+25%</button>
+                  </div>
+                </div>
+                ${rs.marginalTarget ? `<div class="text-xs pt-1.5 border-t border-[var(--border)] text-[var(--muted-foreground)] truncate">Next +1 unit → <span class="text-[var(--foreground)] font-medium">${escapeHtml(rs.marginalTarget)}</span></div>` : `<div class="text-xs pt-1.5 border-t border-[var(--border)]" style="color:var(--success)">100% of demand satisfied</div>`}
+              </div>`;
+          }).join("")}
+        </section>`;
+
+      const chartCard = `
+        <section class="rounded-xl bg-[var(--card)] border border-[var(--border)] p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-sm font-bold">Allocation vs. Demand by Location</h2>
+              <p class="text-xs text-[var(--muted-foreground)]">Sorted descending by priority score. Darker bar = allocated units; grey track = total remaining demand.</p>
+            </div>
+            <div class="inline-flex rounded-lg border border-[var(--border)] bg-[var(--background)] p-0.5 text-xs">
+              ${RESOURCE_IDS.map(rid => `
+                <button data-chart-res="${rid}" class="px-2.5 py-1 rounded-md font-medium transition cursor-pointer ${state.chartResource === rid ? "bg-[var(--primary)] text-[var(--primary-foreground)]" : "text-[var(--muted-foreground)] hover:text-[var(--foreground)]"}">${RESOURCE_CONFIGS[rid].short}</button>
+              `).join("")}
+            </div>
+          </div>
+          ${renderAllocationChart(plan)}
+        </section>`;
+
+      const filtered = plan.locationAllocations.filter(la => {
+        if (state.tierFilter !== "ALL" && la.assessment.priority_tier !== state.tierFilter) return false;
+        if (state.searchQuery) {
+          const q = state.searchQuery.toLowerCase();
+          return la.location_name.toLowerCase().includes(q) || la.region.toLowerCase().includes(q) || la.location_id.toLowerCase().includes(q);
+        }
+        return true;
+      });
+
+      const tableRows = filtered.map(la => {
+        const isOpen = state.expandedLocId === la.location_id;
+        const locObj = state.locations.find(l => l.id === la.location_id);
+        const mainRow = `
+          <tr data-toggle-loc="${la.location_id}" class="border-t border-[var(--border)] hover:bg-[var(--accent)] transition cursor-pointer">
+            <td class="py-3 px-3">
+              <div class="font-semibold text-xs sm:text-sm">${escapeHtml(la.location_name)}</div>
+              <div class="text-xs text-[var(--muted-foreground)]">${escapeHtml(la.region)} · Pop. ${fmt(la.population)}</div>
+            </td>
+            <td class="py-3 px-3 whitespace-nowrap">
+              <span class="text-xs font-bold px-2 py-0.5 rounded-full" style="${tierBadgeStyle(la.assessment.priority_tier)}">${la.assessment.priority_tier}</span>
+              <div class="text-xs text-[var(--muted-foreground)] mt-0.5 tabular-nums">Sev ${la.assessment.severity_score.toFixed(2)}</div>
+            </td>
+            <td class="py-3 px-3 whitespace-nowrap">
+              <div class="font-bold tabular-nums text-xs sm:text-sm">${la.assessment.priority_score.toFixed(1)}</div>
+              <div class="text-xs text-[var(--muted-foreground)]">/ 100</div>
+            </td>
+            ${RESOURCE_IDS.map(rid => `
+              <td class="py-3 px-3 whitespace-nowrap">
+                <div class="font-semibold tabular-nums text-xs sm:text-sm">${fmt(la.allocated[rid])} <span class="font-normal text-[var(--muted-foreground)] text-xs">/ ${fmt(la.demand[rid])}</span></div>
+                <div class="flex items-center gap-1.5 mt-0.5">
+                  <span class="text-xs text-[var(--muted-foreground)] tabular-nums">${la.coverage[rid].toFixed(0)}%</span>
+                  ${deltaBadge(la.delta[rid])}
+                </div>
+              </td>`).join("")}
+            <td class="py-3 px-3 min-w-[110px]">
+              <div class="flex items-center justify-between text-xs font-semibold tabular-nums mb-1">
+                <span>${la.overallCoverage.toFixed(1)}%</span>
+                <span class="text-[var(--muted-foreground)]">${isOpen ? "▲" : "▼"}</span>
+              </div>
+              ${progressBarHtml(la.overallCoverage, coverageColor(la.overallCoverage))}
+            </td>
+          </tr>`;
+
+        if (!isOpen || !locObj) return mainRow;
+        const b = la.assessment.breakdown;
+        return mainRow + `
+          <tr class="border-t border-[var(--border)] bg-[var(--background)]">
+            <td colspan="7" class="p-4">
+              <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+                <div class="space-y-2">
+                  <div class="font-bold text-[var(--foreground)]">Priority Score Breakdown (${la.assessment.priority_score.toFixed(1)} pts)</div>
+                  ${[
+                    ["Severity Index", b.severity, "var(--chart-1)"],
+                    ["Medical Urgency", b.medical_urgency, "var(--chart-3)"],
+                    ["Vulnerability Share", b.vulnerability, "var(--chart-4)"],
+                    ["Isolation / Access", b.isolation, "var(--chart-2)"],
+                    ["Population Scale", b.scale, "var(--chart-5)"]
+                  ].map(([lbl, val, col]) => `
+                    <div class="flex items-center gap-2">
+                      <span class="w-32 text-[var(--muted-foreground)]">${lbl}</span>
+                      <div class="flex-1 h-1.5 rounded-full bg-[var(--secondary)] overflow-hidden"><div class="h-full rounded-full" style="width:${clamp(val * 2.5, 0, 100)}%; background:${col}"></div></div>
+                      <span class="w-10 text-right font-mono font-semibold">${val.toFixed(1)}</span>
+                    </div>`).join("")}
+                </div>
+                <div class="space-y-1.5">
+                  <div class="font-bold text-[var(--foreground)]">Location Field Assessment</div>
+                  <div class="grid grid-cols-2 gap-1 text-[var(--muted-foreground)]">
+                    <span>Damage Level: <strong class="text-[var(--foreground)]">${locObj.damage_level.toFixed(1)}/5</strong></span>
+                    <span>Medical Urgency: <strong class="text-[var(--foreground)]">${locObj.medical_urgency.toFixed(1)}/5</strong></span>
+                    <span>Isolation Risk: <strong class="text-[var(--foreground)]">${locObj.isolation_level.toFixed(1)}/5</strong></span>
+                    <span>Vulnerable: <strong class="text-[var(--foreground)]">${Math.round(locObj.vulnerable_ratio * 100)}%</strong></span>
+                  </div>
+                  <div class="text-[var(--muted-foreground)] pt-1">Already delivered: W ${fmt(locObj.received.water)} L · F ${fmt(locObj.received.food)} rtn · M ${fmt(locObj.received.medical)} kits</div>
+                  ${locObj.notes ? `<p class="text-[var(--muted-foreground)] italic pt-1">"${escapeHtml(locObj.notes)}"</p>` : ""}
+                </div>
+                <div class="flex flex-col justify-between gap-2">
+                  <div class="space-y-1">
+                    <div class="font-bold text-[var(--foreground)]">Unmet Shortfall</div>
+                    <div class="tabular-nums text-[var(--error)] font-medium">Water: ${fmt(la.shortfall.water)} L · Food: ${fmt(la.shortfall.food)} rtn · Med: ${fmt(la.shortfall.medical)} kits</div>
+                  </div>
+                  <div class="flex flex-wrap gap-2">
+                    <button data-edit-loc="${locObj.id}" class="px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--accent)] font-semibold cursor-pointer">Edit Assessment</button>
+                    <button data-remove-loc="${locObj.id}" class="px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--accent)] text-[var(--error)] font-semibold cursor-pointer">Remove Location</button>
+                  </div>
+                </div>
+              </div>
+            </td>
+          </tr>`;
+      }).join("");
+
+      const tableCard = `
+        <section class="rounded-xl bg-[var(--card)] border border-[var(--border)] overflow-hidden">
+          <div class="p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-[var(--border)]">
+            <div>
+              <h2 class="text-sm font-bold">Priority Allocation Matrix</h2>
+              <p class="text-xs text-[var(--muted-foreground)]">Click any row to inspect factor breakdown, delivered stock, or edit location metrics.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 text-xs">
+              <input id="search-input" type="search" placeholder="Search locations..." value="${escapeHtml(state.searchQuery)}" class="px-2.5 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)] w-44" />
+              <select id="tier-filter" class="px-2.5 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]">
+                ${["ALL", "P1", "P2", "P3", "P4"].map(t => `<option value="${t}" ${state.tierFilter === t ? "selected" : ""}>${t === "ALL" ? "All Tiers" : t + " Only"}</option>`).join("")}
+              </select>
+              <label class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] cursor-pointer select-none">
+                <input id="toggle-deltas" type="checkbox" ${state.showDeltas ? "checked" : ""} class="accent-[var(--primary)]" />
+                Show Δ diff
+              </label>
+            </div>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead class="bg-[var(--background)] text-xs text-[var(--muted-foreground)] uppercase tracking-wide">
+                <tr>
+                  <th class="py-2.5 px-3 font-semibold">Location</th>
+                  <th class="py-2.5 px-3 font-semibold">Tier</th>
+                  <th class="py-2.5 px-3 font-semibold">Priority</th>
+                  <th class="py-2.5 px-3 font-semibold">Water (L)</th>
+                  <th class="py-2.5 px-3 font-semibold">Food (Rtn)</th>
+                  <th class="py-2.5 px-3 font-semibold">Medical (Kits)</th>
+                  <th class="py-2.5 px-3 font-semibold">Coverage</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${tableRows || `<tr><td colspan="7" class="py-8 text-center text-xs text-[var(--muted-foreground)]">No locations match the current filter.</td></tr>`}
+              </tbody>
+            </table>
+          </div>
+        </section>`;
+
+      return kpis + resCards + chartCard + tableCard;
+    }
+
+    function renderLocationsTab(plan) {
+      return `
+        <section class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base font-bold">Affected Locations &amp; Field Severity Assessment</h2>
+            <p class="text-xs text-[var(--muted-foreground)]">Adjust severity sliders inline — every change triggers an immediate recalculation of priorities and supply allocations.</p>
+          </div>
+          <button id="btn-add-loc-inline" class="px-3.5 py-2 rounded-lg text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 cursor-pointer">+ Add Affected Location</button>
+        </section>
+        <section class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          ${plan.locationAllocations.map(la => {
+            const loc = state.locations.find(l => l.id === la.location_id);
+            if (!loc) return "";
+            return `
+              <div class="rounded-xl bg-[var(--card)] border border-[var(--border)] p-4 space-y-3">
+                <div class="flex items-start justify-between gap-2">
+                  <div>
+                    <div class="flex items-center gap-2">
+                      <span class="font-bold text-sm">${escapeHtml(loc.name)}</span>
+                      <span class="text-xs font-bold px-2 py-0.5 rounded-full" style="${tierBadgeStyle(la.assessment.severity_tier)}">${la.assessment.severity_tier}</span>
+                    </div>
+                    <div class="text-xs text-[var(--muted-foreground)]">${escapeHtml(loc.id)} · ${escapeHtml(loc.region)} · Pop. ${fmt(loc.population)} (${Math.round(loc.vulnerable_ratio * 100)}% vulnerable)</div>
+                  </div>
+                  <div class="text-right">
+                    <div class="text-lg font-bold tabular-nums">${la.assessment.priority_score.toFixed(1)}</div>
+                    <div class="text-xs text-[var(--muted-foreground)]">${la.assessment.priority_tier} Score</div>
+                  </div>
+                </div>
+                <div class="grid grid-cols-3 gap-3 text-xs p-3 rounded-lg bg-[var(--background)] border border-[var(--border)]">
+                  <label class="space-y-1">
+                    <div class="flex justify-between"><span class="text-[var(--muted-foreground)]">Damage</span><span class="font-mono font-semibold">${loc.damage_level.toFixed(1)}</span></div>
+                    <input data-loc-slider="${loc.id}" data-field="damage_level" type="range" min="1" max="5" step="0.1" value="${loc.damage_level}" class="w-full accent-[var(--primary)]" />
+                  </label>
+                  <label class="space-y-1">
+                    <div class="flex justify-between"><span class="text-[var(--muted-foreground)]">Medical</span><span class="font-mono font-semibold">${loc.medical_urgency.toFixed(1)}</span></div>
+                    <input data-loc-slider="${loc.id}" data-field="medical_urgency" type="range" min="1" max="5" step="0.1" value="${loc.medical_urgency}" class="w-full accent-[var(--primary)]" />
+                  </label>
+                  <label class="space-y-1">
+                    <div class="flex justify-between"><span class="text-[var(--muted-foreground)]">Isolation</span><span class="font-mono font-semibold">${loc.isolation_level.toFixed(1)}</span></div>
+                    <input data-loc-slider="${loc.id}" data-field="isolation_level" type="range" min="1" max="5" step="0.1" value="${loc.isolation_level}" class="w-full accent-[var(--primary)]" />
+                  </label>
+                </div>
+                <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+                  <span class="text-[var(--muted-foreground)] tabular-nums">Allocated: <strong class="text-[var(--foreground)]">${fmt(la.allocated.water)} L</strong> · <strong class="text-[var(--foreground)]">${fmt(la.allocated.food)} rtn</strong> · <strong class="text-[var(--foreground)]">${fmt(la.allocated.medical)} kits</strong> (${la.overallCoverage.toFixed(1)}%)</span>
+                  <div class="flex gap-1.5">
+                    <button data-edit-loc="${loc.id}" class="px-2.5 py-1 rounded border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--accent)] font-medium cursor-pointer">Edit</button>
+                    <button data-remove-loc="${loc.id}" class="px-2.5 py-1 rounded border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--accent)] text-[var(--error)] font-medium cursor-pointer">Remove</button>
+                  </div>
+                </div>
+              </div>`;
+          }).join("")}
+        </section>`;
+    }
+
+    function renderInventoryTab(plan) {
+      // Non-mutating strategy comparison preview
+      const comparisons = ["priority_weighted", "strict_triage", "minimum_floor"].map(st => {
+        const clone = { ...state, strategy: st, locations: state.locations.map(l => ({ ...l, requirements: { ...l.requirements }, received: { ...l.received } })) };
+        const simPlan = computePlan(clone, "SIM", "", false);
+        const covs = simPlan.locationAllocations.map(la => la.overallCoverage);
+        const minCov = covs.length ? Math.min(...covs) : 100;
+        const maxCov = covs.length ? Math.max(...covs) : 100;
+        const p1Cov = simPlan.locationAllocations[0]?.overallCoverage ?? 0;
+        return { st, label: STRATEGY_LABELS[st], minCov, maxCov, spread: maxCov - minCov, p1Cov, overall: simPlan.overallFulfillmentPct };
+      });
+
+      return `
+        <section class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          ${RESOURCE_IDS.map(rid => {
+            const inv = state.inventory[rid];
+            const rs = plan.resourceSummaries[rid];
+            const cfg = RESOURCE_CONFIGS[rid];
+            return `
+              <div class="rounded-xl bg-[var(--card)] border border-[var(--border)] p-4 space-y-3">
+                <div class="flex items-center justify-between">
+                  <div class="flex items-center gap-2">
+                    <span class="w-3 h-3 rounded-full" style="background:${cfg.chartColor}"></span>
+                    <h3 class="text-sm font-bold">${cfg.name}</h3>
+                  </div>
+                  ${rs.lowStock ? `<span class="text-xs font-semibold px-2 py-0.5 rounded-full" style="${tierBadgeStyle("CRITICAL")}">Low Stock</span>` : `<span class="text-xs font-medium text-[var(--muted-foreground)]">${cfg.unitFull}</span>`}
+                </div>
+                <div class="text-2xl font-bold tabular-nums">${fmt(inv.available)} <span class="text-xs font-normal text-[var(--muted-foreground)]">${cfg.unit}</span></div>
+                <div class="grid grid-cols-2 gap-2 text-xs p-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--muted-foreground)] tabular-nums">
+                  <span>Initial: <strong class="text-[var(--foreground)]">${fmt(inv.initial)}</strong></span>
+                  <span>Demand: <strong class="text-[var(--foreground)]">${fmt(rs.totalDemand)}</strong></span>
+                  <span>Dispatched: <strong class="text-[var(--success)]">${fmt(inv.dispatched)}</strong></span>
+                  <span>Lost/Spoiled: <strong class="text-[var(--error)]">${fmt(inv.lost)}</strong></span>
+                </div>
+                <div class="space-y-1">
+                  <label class="text-xs text-[var(--muted-foreground)] flex justify-between">
+                    <span>Low-stock alert threshold</span>
+                    <span class="font-mono">${fmt(cfg.lowStock)}</span>
+                  </label>
+                </div>
+              </div>`;
+          }).join("")}
+        </section>
+
+        <section class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div class="rounded-xl bg-[var(--card)] border border-[var(--border)] p-4 space-y-3">
+            <div>
+              <h3 class="text-sm font-bold">Adjust Inventory / Record Event</h3>
+              <p class="text-xs text-[var(--muted-foreground)]">Record incoming relief shipments, convoy delays, spoilage, or theft — allocations recalculate automatically.</p>
+            </div>
+            <form id="inv-form" class="space-y-3 text-xs">
+              <div class="grid grid-cols-2 gap-3">
+                <label class="space-y-1">
+                  <span class="text-[var(--muted-foreground)]">Resource</span>
+                  <select id="inv-res" class="w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]">
+                    ${RESOURCE_IDS.map(r => `<option value="${r}">${RESOURCE_CONFIGS[r].name}</option>`).join("")}
+                  </select>
+                </label>
+                <label class="space-y-1">
+                  <span class="text-[var(--muted-foreground)]">Change Type</span>
+                  <select id="inv-type" class="w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]">
+                    <option value="loss">Decrease / Supply Loss</option>
+                    <option value="restock">Increase / Supply Drop</option>
+                  </select>
+                </label>
+              </div>
+              <div class="grid grid-cols-2 gap-3">
+                <label class="space-y-1">
+                  <span class="text-[var(--muted-foreground)]">Quantity</span>
+                  <input id="inv-qty" type="number" min="1" value="30000" required class="w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)] tabular-nums" />
+                </label>
+                <label class="space-y-1">
+                  <span class="text-[var(--muted-foreground)]">Reason</span>
+                  <input id="inv-reason" type="text" value="Tanker delay on northern highway" class="w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]" />
+                </label>
+              </div>
+              <button type="submit" class="w-full py-2 rounded-lg font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 cursor-pointer">Apply Inventory Change &amp; Recalculate</button>
+            </form>
+          </div>
+
+          <div class="rounded-xl bg-[var(--card)] border border-[var(--border)] p-4 space-y-3">
+            <div>
+              <h3 class="text-sm font-bold">One-Click Emergency Scenarios</h3>
+              <p class="text-xs text-[var(--muted-foreground)]">Test how dynamically the system responds to real-world relief disruptions.</p>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+              <button data-scenario="new-village" class="p-3 rounded-lg border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--accent)] text-left cursor-pointer space-y-0.5">
+                <div class="font-bold">Aftershock Village Report</div>
+                <div class="text-[var(--muted-foreground)]">Adds critical isolated site (pop. 1,450, sev 4.7)</div>
+              </button>
+              <button data-scenario="tanker-loss" class="p-3 rounded-lg border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--accent)] text-left cursor-pointer space-y-0.5">
+                <div class="font-bold text-[var(--error)]">Convoy Washout (-35% Water)</div>
+                <div class="text-[var(--muted-foreground)]">Simulates sudden potable water loss</div>
+              </button>
+              <button data-scenario="med-outbreak" class="p-3 rounded-lg border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--accent)] text-left cursor-pointer space-y-0.5">
+                <div class="font-bold text-[var(--warning)]">Disease Outbreak Spike</div>
+                <div class="text-[var(--muted-foreground)]">Spikes medical urgency at lowest camp</div>
+              </button>
+              <button data-scenario="airdrop" class="p-3 rounded-lg border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--accent)] text-left cursor-pointer space-y-0.5">
+                <div class="font-bold text-[var(--success)]">Relief Air-Drop (+50% Stock)</div>
+                <div class="text-[var(--muted-foreground)]">Boosts water, food &amp; medical inventory</div>
+              </button>
+            </div>
+            <div class="pt-2 border-t border-[var(--border)] space-y-1.5 text-xs">
+              <div class="flex justify-between">
+                <span class="font-medium text-[var(--muted-foreground)]">Planning Horizon (Sphere Requirements)</span>
+                <span class="font-mono font-bold">${state.planningDays} days</span>
+              </div>
+              <input id="horizon-slider" type="range" min="1" max="10" value="${state.planningDays}" class="w-full accent-[var(--primary)]" />
+            </div>
+          </div>
+        </section>
+
+        <section class="rounded-xl bg-[var(--card)] border border-[var(--border)] overflow-hidden">
+          <div class="p-4 border-b border-[var(--border)]">
+            <h3 class="text-sm font-bold">Strategy Trade-off Comparison (Live Preview)</h3>
+            <p class="text-xs text-[var(--muted-foreground)]">Compare how each algorithm allocates your current inventory across all active locations before switching.</p>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead class="bg-[var(--background)] text-[var(--muted-foreground)] uppercase">
+                <tr>
+                  <th class="py-2.5 px-3">Strategy</th>
+                  <th class="py-2.5 px-3">Top P1 Coverage</th>
+                  <th class="py-2.5 px-3">Lowest Site Coverage</th>
+                  <th class="py-2.5 px-3">Equity Spread (Max − Min)</th>
+                  <th class="py-2.5 px-3">Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${comparisons.map(c => `
+                  <tr class="border-t border-[var(--border)]">
+                    <td class="py-2.5 px-3 font-semibold">${c.label} ${c.st === state.strategy ? `<span class="ml-1 text-xs px-1.5 py-0.5 rounded bg-[var(--secondary)] text-[var(--foreground)]">Active</span>` : ""}</td>
+                    <td class="py-2.5 px-3 tabular-nums font-semibold">${c.p1Cov.toFixed(1)}%</td>
+                    <td class="py-2.5 px-3 tabular-nums" style="color:${coverageColor(c.minCov)}">${c.minCov.toFixed(1)}%</td>
+                    <td class="py-2.5 px-3 tabular-nums">${c.spread.toFixed(1)} pts</td>
+                    <td class="py-2.5 px-3">
+                      <button data-apply-strategy="${c.st}" class="px-2.5 py-1 rounded border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--accent)] font-semibold cursor-pointer ${c.st === state.strategy ? "opacity-50" : ""}">${c.st === state.strategy ? "Applied" : "Apply"}</button>
+                    </td>
+                  </tr>`).join("")}
+              </tbody>
+            </table>
+          </div>
+        </section>`;
+    }
+
+    function renderStrategyTab() {
+      const w = state.weights;
+      const norm = normalizeWeights(w);
+      const strategies = [
+        {
+          id: "priority_weighted",
+          title: "Priority-Weighted Proportional",
+          desc: "Balances urgency and equity using iterative water-filling weighted by demand × priority^α. Ensures higher-severity sites get proportionally more without leaving lower sites completely at zero."
+        },
+        {
+          id: "strict_triage",
+          title: "Strict Priority / Triage First",
+          desc: "Greedy life-saving triage: fulfills P1 Critical locations to 100% before allocating remaining inventory to P2, P3, and P4 locations. Maximizes survival at the worst-hit sites under extreme scarcity."
+        },
+        {
+          id: "minimum_floor",
+          title: "Minimum-Floor + Priority Equity",
+          desc: "Guarantees a configurable baseline survival floor across all locations first, then distributes leftover inventory by priority weight. Prevents starvation of lower-priority or remote camps."
+        }
+      ];
+      return `
+        <section class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div class="rounded-xl bg-[var(--card)] border border-[var(--border)] p-4 space-y-3">
+            <h2 class="text-sm font-bold">Constrained Allocation Algorithm</h2>
+            <div class="space-y-2.5">
+              ${strategies.map(st => `
+                <button data-apply-strategy="${st.id}" class="w-full text-left p-3.5 rounded-xl border transition cursor-pointer ${state.strategy === st.id ? "border-[var(--primary)] bg-[var(--accent)]" : "border-[var(--border)] bg-[var(--background)] hover:bg-[var(--accent)]"}">
+                  <div class="flex items-center justify-between">
+                    <span class="font-bold text-xs sm:text-sm">${st.title}</span>
+                    <span class="w-3.5 h-3.5 rounded-full border-2 flex items-center justify-center" style="border-color:${state.strategy === st.id ? "var(--primary)" : "var(--muted-foreground)"}">${state.strategy === st.id ? `<span class="w-1.5 h-1.5 rounded-full bg-[var(--primary)]"></span>` : ""}</span>
+                  </div>
+                  <p class="text-xs text-[var(--muted-foreground)] mt-1 leading-relaxed">${st.desc}</p>
+                </button>`).join("")}
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-[var(--border)] text-xs">
+              <label class="space-y-1">
+                <div class="flex justify-between">
+                  <span class="text-[var(--muted-foreground)]">Urgency Tilt (α exponent)</span>
+                  <span class="font-mono font-bold">${state.priorityAlpha.toFixed(1)}</span>
+                </div>
+                <input id="alpha-slider" type="range" min="0.5" max="4.0" step="0.1" value="${state.priorityAlpha}" class="w-full accent-[var(--primary)]" />
+              </label>
+              <label class="space-y-1">
+                <div class="flex justify-between">
+                  <span class="text-[var(--muted-foreground)]">Minimum Survival Floor</span>
+                  <span class="font-mono font-bold">${Math.round(state.floorRatio * 100)}%</span>
+                </div>
+                <input id="floor-slider" type="range" min="10" max="60" step="5" value="${Math.round(state.floorRatio * 100)}" class="w-full accent-[var(--primary)]" />
+              </label>
+            </div>
+          </div>
+
+          <div class="rounded-xl bg-[var(--card)] border border-[var(--border)] p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <div>
+                <h2 class="text-sm font-bold">Priority Scoring Weights</h2>
+                <p class="text-xs text-[var(--muted-foreground)]">Automatically normalized to 100%. Adjust to reflect incident phase.</p>
+              </div>
+              <button id="btn-reset-weights" class="px-2.5 py-1 rounded border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--accent)] text-xs cursor-pointer">Defaults</button>
+            </div>
+            <div class="space-y-3 text-xs pt-1">
+              ${[
+                ["severity", "Overall Severity Index", "var(--chart-1)"],
+                ["medical_urgency", "Medical Urgency", "var(--chart-3)"],
+                ["vulnerability", "Vulnerable Population %", "var(--chart-4)"],
+                ["isolation", "Isolation / Road Cut-off", "var(--chart-2)"],
+                ["scale", "Log Population Scale", "var(--chart-5)"]
+              ].map(([key, label, col]) => `
+                <label class="block space-y-1">
+                  <div class="flex justify-between">
+                    <span class="font-medium flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full" style="background:${col}"></span>${label}</span>
+                    <span class="font-mono font-bold">${Math.round(norm[key] * 100)}%</span>
+                  </div>
+                  <input data-weight-slider="${key}" type="range" min="0" max="100" value="${Math.round(w[key] * 100)}" class="w-full accent-[var(--primary)]" />
+                </label>`).join("")}
+            </div>
+            <div class="pt-3 border-t border-[var(--border)]">
+              <div class="text-xs text-[var(--muted-foreground)] mb-1.5">Normalized Weight Mix</div>
+              <div class="w-full h-3 rounded-full overflow-hidden flex">
+                <div style="width:${norm.severity*100}%; background:var(--chart-1)"></div>
+                <div style="width:${norm.medical_urgency*100}%; background:var(--chart-3)"></div>
+                <div style="width:${norm.vulnerability*100}%; background:var(--chart-4)"></div>
+                <div style="width:${norm.isolation*100}%; background:var(--chart-2)"></div>
+                <div style="width:${norm.scale*100}%; background:var(--chart-5)"></div>
+              </div>
+            </div>
+          </div>
+        </section>`;
+    }
+
+    function renderLogTab() {
+      return `
+        <section class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base font-bold">Dynamic Recalculation Audit Log</h2>
+            <p class="text-xs text-[var(--muted-foreground)]">Every change to inventory, reported locations, severity, or allocation rules creates a versioned snapshot with unit-level diffs.</p>
+          </div>
+          <div class="flex gap-2">
+            <button id="btn-export-csv" class="px-3 py-2 rounded-lg text-xs font-semibold border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--accent)] cursor-pointer">Export CSV</button>
+            <button id="btn-export-json" class="px-3 py-2 rounded-lg text-xs font-semibold border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--accent)] cursor-pointer">Export JSON</button>
+          </div>
+        </section>
+        <section class="space-y-3">
+          ${state.eventLog.map(ev => {
+            const changedEntries = Object.entries(ev.changedLocations || {});
+            const timeStr = new Date(ev.timestamp).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+            return `
+              <div class="rounded-xl bg-[var(--card)] border border-[var(--border)] p-4 space-y-2 text-xs">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div class="flex items-center gap-2">
+                    <span class="font-mono font-bold px-2 py-0.5 rounded bg-[var(--secondary)] text-[var(--secondary-foreground)]">v${ev.planVersion}</span>
+                    <span class="font-bold">${ev.eventType.replace(/_/g, " ")}</span>
+                    <span class="text-[var(--muted-foreground)]">${timeStr}</span>
+                  </div>
+                  <span class="font-mono font-semibold tabular-nums">
+                    ${ev.prevFulfillment !== null ? `${ev.prevFulfillment.toFixed(1)}% → ${ev.newFulfillment.toFixed(1)}%` : `${ev.newFulfillment.toFixed(1)}%`}
+                  </span>
+                </div>
+                <p class="text-[var(--muted-foreground)]">${escapeHtml(ev.summary)}</p>
+                ${changedEntries.length > 0 ? `
+                  <div class="pt-2 border-t border-[var(--border)] grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+                    ${changedEntries.slice(0, 9).map(([lid, info]) => {
+                      const parts = RESOURCE_IDS.filter(r => info.delta[r] !== 0).map(r => {
+                        const v = info.delta[r];
+                        const col = v > 0 ? "var(--success)" : "var(--error)";
+                        return `<span style="color:${col}" class="font-mono">${RESOURCE_CONFIGS[r].short[0]}: ${v > 0 ? "+" : ""}${fmt(v)}</span>`;
+                      }).join(" · ");
+                      return `<div class="px-2.5 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)] flex justify-between gap-2"><span class="truncate font-medium">${escapeHtml(info.name)}</span><span class="shrink-0">${parts}</span></div>`;
+                    }).join("")}
+                  </div>` : ""}
+              </div>`;
+          }).join("")}
+        </section>`;
+    }
+
+    // =========================================================================
+    // RENDER & EVENT BINDING
+    // =========================================================================
+    function render() {
+      const plan = state.currentPlan;
+      document.getElementById("plan-version-badge").textContent = `Plan v${plan.version}`;
+      document.getElementById("active-strategy-badge").textContent = STRATEGY_LABELS[state.strategy];
+
+      // Banner
+      const banner = document.getElementById("event-banner");
+      if (state.lastBanner) {
+        banner.classList.remove("hidden");
+        document.getElementById("event-banner-title").textContent = state.lastBanner.title;
+        document.getElementById("event-banner-text").textContent = `${state.lastBanner.text} (${state.lastBanner.changedCount} locations adjusted)`;
+        document.getElementById("event-banner-shift").textContent = `${state.lastBanner.prev.toFixed(1)}% → ${state.lastBanner.next.toFixed(1)}%`;
+        document.getElementById("event-banner-dot").style.background = state.lastBanner.isNegative ? "var(--error)" : "var(--success)";
+      } else {
+        banner.classList.add("hidden");
+      }
+
+      // Tabs
+      document.querySelectorAll(".tab-btn").forEach(btn => {
+        const active = btn.dataset.tab === state.activeTab;
+        btn.style.borderBottomColor = active ? "var(--primary)" : "transparent";
+        btn.style.color = active ? "var(--foreground)" : "var(--muted-foreground)";
+      });
+
+      const container = document.getElementById("tab-content");
+      if (state.activeTab === "overview") container.innerHTML = renderOverviewTab(plan);
+      else if (state.activeTab === "locations") container.innerHTML = renderLocationsTab(plan);
+      else if (state.activeTab === "inventory") container.innerHTML = renderInventoryTab(plan);
+      else if (state.activeTab === "strategy") container.innerHTML = renderStrategyTab();
+      else container.innerHTML = renderLogTab();
+
+      bindDynamicEvents();
+    }
+
+    function downloadFile(filename, content, mime) {
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    function bindDynamicEvents() {
+      // Overview chart switch
+      document.querySelectorAll("[data-chart-res]").forEach(btn => {
+        btn.onclick = () => { state.chartResource = btn.dataset.chartRes; render(); };
+      });
+
+      // Quick inventory +/- buttons
+      document.querySelectorAll("[data-quick-adj]").forEach(btn => {
+        btn.onclick = () => {
+          const rid = btn.dataset.quickAdj;
+          const pct = Number(btn.dataset.pct);
+          const cur = state.inventory[rid].available;
+          const delta = Math.round(cur * (pct / 100));
+          const finalDelta = pct < 0 ? Math.max(-cur, delta || -1000) : Math.max(100, delta || 5000);
+          adjustInventory(rid, finalDelta, pct < 0 ? `Rapid ${pct}% supply drop simulation` : `Emergency +${pct}% restock`, pct < 0);
+        };
+      });
+
+      // Table search / filter / deltas
+      const searchEl = document.getElementById("search-input");
+      if (searchEl) searchEl.oninput = (e) => { state.searchQuery = e.target.value; render(); const el = document.getElementById("search-input"); if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); } };
+      const tierEl = document.getElementById("tier-filter");
+      if (tierEl) tierEl.onchange = (e) => { state.tierFilter = e.target.value; render(); };
+      const deltaEl = document.getElementById("toggle-deltas");
+      if (deltaEl) deltaEl.onchange = (e) => { state.showDeltas = e.target.checked; render(); };
+
+      // Row expand
+      document.querySelectorAll("[data-toggle-loc]").forEach(row => {
+        row.onclick = () => {
+          const id = row.dataset.toggleLoc;
+          state.expandedLocId = state.expandedLocId === id ? null : id;
+          render();
+        };
+      });
+
+      // Edit / Remove location
+      document.querySelectorAll("[data-edit-loc]").forEach(btn => {
+        btn.onclick = (e) => { e.stopPropagation(); openLocationModal(btn.dataset.editLoc); };
+      });
+      document.querySelectorAll("[data-remove-loc]").forEach(btn => {
+        btn.onclick = (e) => {
+          e.stopPropagation();
+          const id = btn.dataset.removeLoc;
+          const loc = state.locations.find(l => l.id === id);
+          if (!loc) return;
+          state.locations = state.locations.filter(l => l.id !== id);
+          if (state.expandedLocId === id) state.expandedLocId = null;
+          computePlan(state, "LOCATION_REMOVED", `Removed '${loc.name}' from active distribution pool`, true);
+          render();
+        };
+      });
+
+      const addInline = document.getElementById("btn-add-loc-inline");
+      if (addInline) addInline.onclick = () => openLocationModal(null);
+
+      // Location inline severity sliders
+      document.querySelectorAll("[data-loc-slider]").forEach(slider => {
+        slider.onchange = () => {
+          const loc = state.locations.find(l => l.id === slider.dataset.locSlider);
+          if (!loc) return;
+          loc[slider.dataset.field] = Number(slider.value);
+          computePlan(state, "LOCATION_UPDATED", `Updated ${slider.dataset.field.replace("_", " ")} for '${loc.name}' to ${Number(slider.value).toFixed(1)}`, true);
+          render();
+        };
+      });
+
+      // Inventory form
+      const invForm = document.getElementById("inv-form");
+      if (invForm) invForm.onsubmit = (e) => {
+        e.preventDefault();
+        const rid = document.getElementById("inv-res").value;
+        const type = document.getElementById("inv-type").value;
+        const qty = Math.max(0, Math.round(Number(document.getElementById("inv-qty").value) || 0));
+        const reason = document.getElementById("inv-reason").value.trim() || "Manual inventory adjustment";
+        adjustInventory(rid, type === "loss" ? -qty : qty, reason, type === "loss");
+      };
+
+      // Scenario triggers
+      document.querySelectorAll("[data-scenario]").forEach(btn => {
+        btn.onclick = () => runScenario(btn.dataset.scenario);
+      });
+
+      // Horizon slider
+      const hSlider = document.getElementById("horizon-slider");
+      if (hSlider) hSlider.onchange = () => {
+        state.planningDays = Number(hSlider.value);
+        computePlan(state, "HORIZON_CHANGED", `Updated planning horizon to ${state.planningDays} days`, true);
+        render();
+      };
+
+      // Strategy selection
+      document.querySelectorAll("[data-apply-strategy]").forEach(btn => {
+        btn.onclick = () => {
+          const st = btn.dataset.applyStrategy;
+          if (st === state.strategy) return;
+          state.strategy = st;
+          computePlan(state, "STRATEGY_CHANGED", `Switched allocation strategy to ${STRATEGY_LABELS[st]}`, true);
+          render();
+        };
+      });
+
+      const aSlider = document.getElementById("alpha-slider");
+      if (aSlider) aSlider.onchange = () => {
+        state.priorityAlpha = Number(aSlider.value);
+        computePlan(state, "PARAMETER_CHANGED", `Updated priority urgency tilt α to ${state.priorityAlpha.toFixed(1)}`, true);
+        render();
+      };
+      const fSlider = document.getElementById("floor-slider");
+      if (fSlider) fSlider.onchange = () => {
+        state.floorRatio = Number(fSlider.value) / 100;
+        computePlan(state, "PARAMETER_CHANGED", `Updated minimum survival floor to ${Math.round(state.floorRatio * 100)}%`, true);
+        render();
+      };
+
+      document.querySelectorAll("[data-weight-slider]").forEach(sl => {
+        sl.onchange = () => {
+          state.weights[sl.dataset.weightSlider] = Number(sl.value) / 100;
+          computePlan(state, "WEIGHTS_CHANGED", `Adjusted priority weight for ${sl.dataset.weightSlider.replace("_", " ")}`, true);
+          render();
+        };
+      });
+      const resetW = document.getElementById("btn-reset-weights");
+      if (resetW) resetW.onclick = () => {
+        state.weights = { severity: 0.35, medical_urgency: 0.25, vulnerability: 0.20, isolation: 0.15, scale: 0.05 };
+        computePlan(state, "WEIGHTS_CHANGED", "Reset priority scoring weights to defaults", true);
+        render();
+      };
+
+      // Exports
+      const csvBtn = document.getElementById("btn-export-csv");
+      if (csvBtn) csvBtn.onclick = () => {
+        const headers = ["LocationID", "LocationName", "Region", "Population", "PriorityTier", "SeverityScore", "PriorityScore", "WaterAlloc", "WaterDemand", "FoodAlloc", "FoodDemand", "MedAlloc", "MedDemand", "OverallCoveragePct"];
+        const rows = state.currentPlan.locationAllocations.map(la => [
+          la.location_id, `"${la.location_name.replace(/"/g, '""')}"`, `"${la.region.replace(/"/g, '""')}"`,
+          la.population, la.assessment.priority_tier, la.assessment.severity_score, la.assessment.priority_score,
+          la.allocated.water, la.demand.water, la.allocated.food, la.demand.food, la.allocated.medical, la.demand.medical, la.overallCoverage
+        ].join(","));
+        downloadFile(`reliefflow-plan-v${state.currentPlan.version}.csv`, [headers.join(","), ...rows].join("\n"), "text/csv");
+      };
+      const jsonBtn = document.getElementById("btn-export-json");
+      if (jsonBtn) jsonBtn.onclick = () => {
+        downloadFile(`reliefflow-plan-v${state.currentPlan.version}.json`, JSON.stringify(state.currentPlan, null, 2), "application/json");
+      };
+    }
+
+    // =========================================================================
+    // ACTIONS
+    // =========================================================================
+    function adjustInventory(rid, delta, reason, asLoss = false) {
+      const inv = state.inventory[rid];
+      const oldQty = inv.available;
+      const newQty = Math.max(0, oldQty + Math.round(delta));
+      const actual = newQty - oldQty;
+      inv.available = newQty;
+      if (actual < 0 && asLoss) inv.lost += Math.abs(actual);
+      const cfg = RESOURCE_CONFIGS[rid];
+      const sign = actual >= 0 ? "+" : "";
+      computePlan(state, actual < 0 ? "SUPPLY_DECREASED" : "SUPPLY_INCREASED", `${cfg.name} ${sign}${fmt(actual)} ${cfg.unit} (${fmt(oldQty)} → ${fmt(newQty)}) — ${reason}`, true);
+      render();
+    }
+
+    function runScenario(type) {
+      if (type === "new-village") {
+        const id = `LOC-${String(state.nextLocSeq++).padStart(2, "0")}`;
+        const names = ["Bramha Gorge Village", "Eastfork Clinic Camp", "Siltbar Island Ward", "Upper Terrace Hamlet"];
+        const name = names[(state.nextLocSeq - 7) % names.length];
+        state.locations.push({
+          id, name, region: "Far North", population: 1450, vulnerable_ratio: 0.49,
+          damage_level: 5.0, medical_urgency: 5.0, isolation_level: 4.9,
+          auto_estimate_requirements: true, requirements: {}, received: { water: 0, food: 0, medical: 0 },
+          manual_severity_override: null, notes: "Flash flood isolated village; urgent trauma & potable water needed."
+        });
+        computePlan(state, "LOCATION_ADDED", `Reported new critical location '${name}' (pop. 1,450)`, true);
+        state.activeTab = "overview";
+        render();
+      } else if (type === "tanker-loss") {
+        const drop = -Math.round(state.inventory.water.available * 0.35);
+        adjustInventory("water", drop, "Tanker convoy delayed by road washout", true);
+        state.activeTab = "overview";
+        render();
+      } else if (type === "med-outbreak") {
+        const target = state.locations[state.locations.length - 1];
+        if (target) {
+          target.medical_urgency = 5.0;
+          computePlan(state, "SEVERITY_SPIKE", `Disease outbreak at '${target.name}' — medical urgency jumped to 5.0`, true);
+          state.activeTab = "overview";
+          render();
+        }
+      } else if (type === "airdrop") {
+        for (const rid of RESOURCE_IDS) {
+          const add = Math.max(rid === "medical" ? 200 : 5000, Math.round(state.inventory[rid].available * 0.5));
+          state.inventory[rid].available += add;
+        }
+        computePlan(state, "SUPPLY_INCREASED", "Emergency air-drop arrived (+50% across Water, Food & Medical)", true);
+        state.activeTab = "overview";
+        render();
+      }
+    }
+
+    // Modal handling
+    function updateModalPreview() {
+      const pop = Number(document.getElementById("f-pop").value) || 0;
+      const vuln = Number(document.getElementById("f-vuln").value) / 100;
+      const med = Number(document.getElementById("f-med").value);
+      document.getElementById("f-vuln-val").textContent = Math.round(vuln * 100) + "%";
+      document.getElementById("f-dmg-val").textContent = Number(document.getElementById("f-dmg").value).toFixed(1);
+      document.getElementById("f-med-val").textContent = med.toFixed(1);
+      document.getElementById("f-iso-val").textContent = Number(document.getElementById("f-iso").value).toFixed(1);
+      const est = estimateRequirements(pop, vuln, med, state.planningDays);
+      document.getElementById("f-est-preview").textContent = `Est. ${state.planningDays}d: ${fmt(est.water)} L · ${fmt(est.food)} rtn · ${fmt(est.medical)} kits`;
+      const auto = document.getElementById("f-auto-req").checked;
+      document.getElementById("f-manual-req-box").classList.toggle("hidden", auto);
+      if (!auto && !document.getElementById("f-req-water").value) {
+        document.getElementById("f-req-water").value = est.water;
+        document.getElementById("f-req-food").value = est.food;
+        document.getElementById("f-req-medical").value = est.medical;
+      }
+    }
+
+    function openLocationModal(editId) {
+      const modal = document.getElementById("loc-modal");
+      modal.classList.remove("hidden");
+      if (editId) {
+        const loc = state.locations.find(l => l.id === editId);
+        if (!loc) return;
+        document.getElementById("loc-modal-title").textContent = `Edit Location — ${loc.name}`;
+        document.getElementById("f-id").value = loc.id;
+        document.getElementById("f-name").value = loc.name;
+        document.getElementById("f-region").value = loc.region;
+        document.getElementById("f-pop").value = loc.population;
+        document.getElementById("f-vuln").value = Math.round(loc.vulnerable_ratio * 100);
+        document.getElementById("f-dmg").value = loc.damage_level;
+        document.getElementById("f-med").value = loc.medical_urgency;
+        document.getElementById("f-iso").value = loc.isolation_level;
+        document.getElementById("f-auto-req").checked = loc.auto_estimate_requirements;
+        document.getElementById("f-req-water").value = loc.requirements.water || 0;
+        document.getElementById("f-req-food").value = loc.requirements.food || 0;
+        document.getElementById("f-req-medical").value = loc.requirements.medical || 0;
+        document.getElementById("f-override").value = loc.manual_severity_override ?? "";
+        document.getElementById("f-notes").value = loc.notes || "";
+      } else {
+        document.getElementById("loc-modal-title").textContent = "Report New Affected Location";
+        document.getElementById("f-id").value = "";
+        document.getElementById("f-name").value = "";
+        document.getElementById("f-region").value = "Far North";
+        document.getElementById("f-pop").value = 1450;
+        document.getElementById("f-vuln").value = 45;
+        document.getElementById("f-dmg").value = 4.6;
+        document.getElementById("f-med").value = 4.8;
+        document.getElementById("f-iso").value = 4.5;
+        document.getElementById("f-auto-req").checked = true;
+        document.getElementById("f-override").value = "";
+        document.getElementById("f-notes").value = "";
+      }
+      updateModalPreview();
+    }
+
+    // Static top-level bindings
+    document.querySelectorAll(".tab-btn").forEach(btn => {
+      btn.onclick = () => { state.activeTab = btn.dataset.tab; render(); };
+    });
+    document.getElementById("btn-open-add-loc").onclick = () => openLocationModal(null);
+    document.getElementById("btn-close-modal").onclick = () => document.getElementById("loc-modal").classList.add("hidden");
+    document.getElementById("btn-cancel-modal").onclick = () => document.getElementById("loc-modal").classList.add("hidden");
+    document.getElementById("btn-dismiss-banner").onclick = () => { state.lastBanner = null; render(); };
+    document.getElementById("btn-sim-drop").onclick = () => {
+      const drop = -Math.round(state.inventory.water.available * 0.25);
+      adjustInventory("water", drop || -1000, "Simulated tanker convoy disruption (-25% water)", true);
+    };
+    document.getElementById("btn-commit-dispatch").onclick = () => {
+      let totalUnits = 0;
+      for (const la of state.currentPlan.locationAllocations) {
+        const loc = state.locations.find(l => l.id === la.location_id);
+        if (!loc) continue;
+        for (const rid of RESOURCE_IDS) {
+          const qty = la.allocated[rid];
+          if (qty > 0) {
+            loc.received[rid] = (loc.received[rid] || 0) + qty;
+            state.inventory[rid].available = Math.max(0, state.inventory[rid].available - qty);
+            state.inventory[rid].dispatched += qty;
+            totalUnits += qty;
+          }
+        }
+      }
+      computePlan(state, "DISPATCH_COMMITTED", `Dispatched ${fmt(totalUnits)} units to field; deducted from inventory & updated remaining demand`, true);
+      render();
+    };
+    document.getElementById("btn-reset").onclick = () => { state = createInitialState(); render(); };
+
+    // Theme toggle (defaults to dark theme)
+    function applyTheme(isLight) {
+      document.body.classList.toggle("light-theme", isLight);
+      const lbl = document.getElementById("theme-label");
+      const icon = document.getElementById("theme-icon");
+      if (lbl) lbl.textContent = isLight ? "Dark" : "Light";
+      if (icon) {
+        icon.innerHTML = isLight
+          ? `<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>`
+          : `<circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/>`;
+      }
+      try { localStorage.setItem("reliefflow-theme", isLight ? "light" : "dark"); } catch (_) {}
+    }
+    try {
+      const savedTheme = localStorage.getItem("reliefflow-theme");
+      applyTheme(savedTheme === "light");
+    } catch (_) {
+      applyTheme(false);
+    }
+    document.getElementById("btn-theme-toggle").onclick = () => {
+      applyTheme(!document.body.classList.contains("light-theme"));
+    };
+
+    ["f-pop", "f-vuln", "f-dmg", "f-med", "f-iso", "f-auto-req"].forEach(id => {
+      document.getElementById(id).oninput = updateModalPreview;
+    });
+
+    document.getElementById("loc-form").onsubmit = (e) => {
+      e.preventDefault();
+      const editId = document.getElementById("f-id").value;
+      const autoReq = document.getElementById("f-auto-req").checked;
+      const ovVal = document.getElementById("f-override").value.trim();
+      const payload = {
+        name: document.getElementById("f-name").value.trim(),
+        region: document.getElementById("f-region").value.trim(),
+        population: Math.max(0, Math.round(Number(document.getElementById("f-pop").value) || 0)),
+        vulnerable_ratio: Number(document.getElementById("f-vuln").value) / 100,
+        damage_level: Number(document.getElementById("f-dmg").value),
+        medical_urgency: Number(document.getElementById("f-med").value),
+        isolation_level: Number(document.getElementById("f-iso").value),
+        auto_estimate_requirements: autoReq,
+        manual_severity_override: ovVal !== "" ? Number(ovVal) : null,
+        notes: document.getElementById("f-notes").value.trim()
+      };
+      if (!autoReq) {
+        payload.requirements = {
+          water: Math.max(0, Math.round(Number(document.getElementById("f-req-water").value) || 0)),
+          food: Math.max(0, Math.round(Number(document.getElementById("f-req-food").value) || 0)),
+          medical: Math.max(0, Math.round(Number(document.getElementById("f-req-medical").value) || 0))
+        };
+      }
+
+      if (editId) {
+        const loc = state.locations.find(l => l.id === editId);
+        if (loc) Object.assign(loc, payload);
+        computePlan(state, "LOCATION_UPDATED", `Updated severity & requirements for '${payload.name}'`, true);
+      } else {
+        const id = `LOC-${String(state.nextLocSeq++).padStart(2, "0")}`;
+        state.locations.push({ id, ...payload, requirements: payload.requirements || {}, received: { water: 0, food: 0, medical: 0 } });
+        computePlan(state, "LOCATION_ADDED", `Reported new affected location '${payload.name}' (${payload.region}, pop. ${fmt(payload.population)})`, true);
+      }
+      document.getElementById("loc-modal").classList.add("hidden");
+      render();
+    };
+
+    render();
+  </script>
+</body>
+</html>
